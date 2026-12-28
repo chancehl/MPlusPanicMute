@@ -5,4 +5,7 @@
   <Binding category="BINDING_HEADER_MPLUSPANICMUTE" name="Clear party mutes" description="Clear tracked ignores for current party members.">
     MPlusPanicMute_ClearPartyMutes()
   </Binding>
+  <Binding category="BINDING_HEADER_MPLUSPANICMUTE" name="Clear entire ignore list" description="Remove everyone from your ignore list, including players you ignored yourself.">
+    MPlusPanicMute_ClearAllIgnores()
+  </Binding>
 </Bindings>

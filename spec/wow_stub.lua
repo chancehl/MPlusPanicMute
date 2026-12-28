@@ -286,14 +286,45 @@ function Env:clearChat()
 end
 
 --------------------------------------------------------------------------
+-- Key bindings
+--------------------------------------------------------------------------
+
+-- The bindings the client would load from Bindings.xml, in file order. Reading
+-- the real file means a name that drifts from the addon's list fails a test.
+local function loadBindings()
+  local file = assert(io.open("Bindings.xml"))
+  local xml = file:read("*a")
+  file:close()
+
+  local bindings = {}
+  for attrs, body in xml:gmatch("<Binding%s+(.-)>(.-)</Binding>") do
+    table.insert(bindings, { name = attrs:match('name="(.-)"'), body = body })
+  end
+  return bindings
+end
+
+-- Run a binding's script, as pressing its key would.
+function Env:pressBinding(action)
+  for _, binding in ipairs(self.bindings) do
+    if binding.name == action then
+      assert(loadstring(binding.body))()
+      return
+    end
+  end
+  error("no binding named " .. action)
+end
+
+--------------------------------------------------------------------------
 -- Installation
 --------------------------------------------------------------------------
 
 local GLOBALS = {
-  "C_FriendList", "C_Timer", "CreateFrame", "DEFAULT_CHAT_FRAME", "GetIgnoreName",
+  "C_FriendList", "C_KeyBindings", "C_Timer", "CreateFrame",
+  "CreateKeybindingEntryInitializer", "DEFAULT_CHAT_FRAME", "GetIgnoreName",
   "GetNormalizedRealmName", "GetNumGroupMembers", "IsInGroup", "IsInRaid",
-  "MPlusPanicMuteDB", "MPlusPanicMute_ClearPartyMutes", "MPlusPanicMute_MuteGroup",
-  "SLASH_MPLUSCLEARMUTE1", "SLASH_MPLUSMUTE1", "SLASH_MPLUSMUTE2", "SlashCmdList",
+  "MPlusPanicMuteDB", "MPlusPanicMute_ClearAllIgnores",
+  "MPlusPanicMute_ClearPartyMutes", "MPlusPanicMute_MuteGroup",
+  "SLASH_MPLUSCLEARMUTE1", "SLASH_MPLUSMUTE1", "SLASH_MPLUSMUTE2", "Settings", "SlashCmdList",
   "UIParent", "UnitExists", "UnitFullName", "UnitIsUnit", "time",
   "BINDING_HEADER_MPLUSPANICMUTE", "MPlusPanicMuteFrame",
 }
@@ -314,6 +345,9 @@ function M.install(opts)
     maxIgnores = opts.maxIgnores or 50,
     -- Set true to make AddIgnore a no-op, simulating a rejected request.
     addIgnoreFails = false,
+    bindings = loadBindings(),
+    -- Pages registered under Options > AddOns: { name =, rows = { ... } }.
+    optionsPages = {},
   }, Env)
 
   for _, key in ipairs(GLOBALS) do
@@ -336,6 +370,34 @@ function M.install(opts)
   _G.CreateFrame = function(frameType, name, parent, template)
     return newFrame(env, frameType, name, parent, template)
   end
+
+  _G.C_KeyBindings = {
+    GetBindingIndex = function(action)
+      for i, binding in ipairs(env.bindings) do
+        if binding.name == action then
+          return i
+        end
+      end
+      return nil
+    end,
+  }
+
+  _G.CreateKeybindingEntryInitializer = function(bindingIndex)
+    return { action = env.bindings[bindingIndex].name }
+  end
+
+  _G.Settings = {
+    RegisterVerticalLayoutCategory = function(name)
+      local category = { name = name, rows = {} }
+      local layout = {}
+      function layout:AddInitializer(row) table.insert(category.rows, row) end
+      return category, layout
+    end,
+
+    RegisterAddOnCategory = function(category)
+      table.insert(env.optionsPages, category)
+    end,
+  }
 
   _G.C_Timer = {
     After = function(delay, fn)

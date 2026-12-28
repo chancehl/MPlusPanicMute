@@ -7,7 +7,10 @@ Press a single button or keybind to ignore everyone else in your current Mythic+
 - Make sure `## Interface` in `MPlusPanicMute.toc` includes your client build. Current Retail Midnight is `120100` (patch 12.1); this addon also keeps older Retail interface values for compatibility.
 
 ## Use
-- In-game, bind a key: `Esc` → `Key Bindings` → `AddOns` → `M+ Panic Mute` → set `Mute current party`.
+- In-game, bind keys under `Esc` → `Options` → `AddOns` → `M+ Panic Mute`:
+  - `Mute current party` ignores everyone else in your party.
+  - `Clear party mutes` un-ignores current party members the addon muted.
+  - `Clear entire ignore list` removes everyone, including players you ignored yourself. It runs immediately, with no confirmation.
 - Slash command `/mplusmute` (or `/mppm`) toggles a small frame with buttons to mute your group and clear ignores.
 - Press the keybind or the frame button to add every current party member to your ignore list (skips you, reports already-ignored or failed names in chat). The addon remembers who it muted.
 - Slash `/mplusclear` or click “Clear addon ignores” to remove only the names the addon added. “Clear all ignores” wipes the entire ignore list.
