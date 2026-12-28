@@ -4,6 +4,15 @@ local addon = {}
 -- Binding labels (shown in the in-game keybinds menu).
 BINDING_HEADER_MPLUSPANICMUTE = "M+ Panic Mute"
 
+-- Binding actions offered on the options page, in display order. Each must match
+-- a <Binding name="..."> in Bindings.xml. Players' saved keys are stored under
+-- these names, so renaming one unbinds it for everybody.
+local BINDING_ACTIONS = {
+  "Mute current party",
+  "Clear party mutes",
+  "Clear entire ignore list",
+}
+
 local playerFullName
 local db
 local muteButton
@@ -443,7 +452,7 @@ function addon:BuildFrame()
 
   local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   label:SetPoint("TOP", clearAllBtn, "BOTTOM", 0, -10)
-  label:SetText("Slash: /mplusmute · /mplusclear (clears all tracked)\nKeybind: AddOns → M+ Panic Mute\n\"Clear party mutes\" keybind: current party only")
+  label:SetText("Slash: /mplusmute · /mplusclear (clears all tracked)\nKeybinds: Options → AddOns → M+ Panic Mute\n\"Clear party mutes\" keybind: current party only")
 
   f:SetMovable(true)
   f:EnableMouse(true)
@@ -468,6 +477,27 @@ function addon:ToggleFrame()
   end
 end
 
+-- Add a page under Options > AddOns with a key-binding row per action. The rows
+-- are the game's own, so capturing keys, conflict warnings and saving all behave
+-- as they do in the Keybindings menu.
+function addon:RegisterOptions()
+  if self.optionsCategory then
+    return
+  end
+
+  local category, layout = Settings.RegisterVerticalLayoutCategory("M+ Panic Mute")
+
+  for _, action in ipairs(BINDING_ACTIONS) do
+    local bindingIndex = C_KeyBindings.GetBindingIndex(action)
+    if bindingIndex then
+      layout:AddInitializer(CreateKeybindingEntryInitializer(bindingIndex, true))
+    end
+  end
+
+  Settings.RegisterAddOnCategory(category)
+  self.optionsCategory = category
+end
+
 -- Global function used by the keybinding.
 function MPlusPanicMute_MuteGroup()
   addon:MuteGroup()
@@ -476,6 +506,11 @@ end
 -- Global function used by the keybinding.
 function MPlusPanicMute_ClearPartyMutes()
   addon:ClearPartyIgnores()
+end
+
+-- Global function used by the keybinding.
+function MPlusPanicMute_ClearAllIgnores()
+  addon:ClearIgnores({ onlyTracked = false })
 end
 
 -- Initialize player name on login to avoid nils before the player is fully loaded.
@@ -508,6 +543,7 @@ loginFrame:SetScript("OnEvent", function(_, event)
   addon:EnsureDB()
   playerFullName = addon:GetFullUnitName("player")
   addon:BuildFrame()
+  addon:RegisterOptions()
   addon:UpdateMuteButtonState()
 end)
 
